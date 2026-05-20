@@ -33,7 +33,7 @@ Provisions all persistent storage for the fraud-scoring system: a DynamoDB table
 | `enable_point_in_time_recovery` | `bool`         | `true`            | Toggle PITR for the DynamoDB table.                                               |
 | `enable_deletion_protection`    | `bool`         | `false`           | Toggle DynamoDB deletion protection.                                              |
 | `vpc_id`                        | `string`       | n/a               | VPC where the RDS instance is deployed.                                           |
-| `private_subnet_ids`            | `list(string)` | n/a               | Private subnet IDs for the DB subnet group (≥2 required).                        |
+| `private_subnet_ids`            | `list(string)` | n/a               | Data-tier subnet IDs for the DB subnet group and RDS Proxy (≥2 required).                        |
 | `instance_class`                | `string`       | `"db.t3.micro"`   | RDS instance class.                                                               |
 | `db_name`                       | `string`       | `"fraud_results"` | Initial database name in PostgreSQL.                                              |
 | `db_username`                   | `string`       | `"fraud_admin"`   | Master username for the RDS instance.                                             |
@@ -74,7 +74,7 @@ module "data_store" {
   project            = local.project
   principal_arn      = data.aws_iam_role.lab.arn
   vpc_id             = module.network.vpc_id
-  private_subnet_ids = module.network.private_subnet_ids
+  private_subnet_ids = module.network.data_subnet_ids
   db_password        = random_password.db.result
   tags               = local.common_tags
 }
@@ -95,6 +95,7 @@ resource "aws_vpc_security_group_ingress_rule" "proxy_from_writer" {
 ## Notes for AWS Academy
 
 - **DynamoDB**: AWS Academy does not allow customer-managed KMS keys. The table uses the AWS-owned default key (Checkov `CKV_AWS_119` skipped).
-- **RDS**: Checkov `CKV_AWS_157`, `CKV_AWS_133`, `CKV_AWS_118`, `CKV_AWS_293`, `CKV_AWS_129`, `CKV_AWS_354` are skipped — all are lab cost or Academy restriction trade-offs documented inline.
+- **RDS**: `auto_minor_version_upgrade`, `copy_tags_to_snapshot`, and `iam_database_authentication_enabled` are enabled. Applications still authenticate via RDS Proxy and Secrets Manager (`iam_auth = DISABLED` on the proxy). Checkov `CKV_AWS_157`, `CKV_AWS_133`, `CKV_AWS_118`, `CKV_AWS_293`, `CKV_AWS_129`, `CKV_AWS_354` remain skipped — lab cost or Academy restriction trade-offs documented inline.
+- **Audit S3**: lifecycle includes `abort_incomplete_multipart_upload` after 7 days.
 - The RDS password is generated with `random_password` in the root composition and passed as a sensitive variable. Retrieve it with `terraform output -raw db_password`.
 - The TP requires only one DynamoDB table — there are no GSIs or LSIs by design.
