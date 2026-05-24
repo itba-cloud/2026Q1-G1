@@ -1,0 +1,34 @@
+# Copy this file to terraform.tfvars and adjust values to your environment.
+# DO NOT commit terraform.tfvars (see .gitignore).
+#
+# Note: project ("itba-tp-fraud"), region ("us-east-1"), VPC CIDR
+# ("10.0.0.0/16") and AZs are intentionally not exposed as variables;
+# they are fixed in the root composition for the AWS Academy lab.
+
+# Container image pushed to the ECR repo provisioned by modules/compute.
+# Use a placeholder here; the real image is built and pushed outside Terraform.
+image_uri = ""
+
+task_cpu      = 512
+task_memory   = 1024
+desired_count = 2
+min_capacity  = 1
+max_capacity  = 10
+
+# Per-task processor parallelism. Raise these for stress tests, but keep the
+# total in-flight work below what DynamoDB, SNS, S3 audit, and RDS writer can absorb.
+processor_concurrency = 32
+processor_pollers     = 4
+
+# Set to false to skip the on-prem simulated VPC, the strongSwan EC2 router,
+# the Customer Gateway and the Site-to-Site VPN connection. Useful to keep the
+# lab footprint minimal between testing sessions.
+enable_onprem_sim = true
+
+# Set to false to skip the two on-prem EC2 traffic producers that continuously
+# enqueue synthetic transactions into the ingestion SQS queue over the VPN.
+enable_onprem_traffic_producers = true
+
+# Interval for the scheduled fraud summary email. Subscribed users receive one
+# SNS email per interval only when fraudulent transactions were queued.
+fraud_alert_summary_interval_minutes = 7
